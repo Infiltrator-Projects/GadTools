@@ -8,7 +8,8 @@ They build from this repository alone. The running library opens Intuition for d
 
 GadTools keeps the standard File, Edit, View, Go and Help order. Applications choose their commands.
 `CreateMenusA` owns the menu definitions. `LayoutMenusA` and `LayoutMenuItemsA` calculate positions.
-The toolbar uses the same geometry for painting and mouse input.
+Give a standard command its ID and leave the caption and shortcut empty to use the defaults. A custom caption can still inherit the shortcut. After `CreateMenusA`, `MenuStrip::command` returns the resolved entry for toolbars, tooltips and keyboard help. Read it again after rebuilding the strip.
+The same enabled shortcuts work with the menu bar hidden. The toolbar uses the same geometry for painting and mouse input.
 
 ## Gadgets
 

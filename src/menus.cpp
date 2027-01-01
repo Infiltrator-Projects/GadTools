@@ -38,7 +38,6 @@ struct MenuStrip::Data final : MenuStrip::Model {
     void update(const std::function<bool(const Text &)> &,const std::function<bool(const Text &)> &) override;
     unsigned handle(const desktop::Event &,Text &) override;
     void paint(Canvas &) const override;
-    std::vector<MenuGroup> definitions;
     std::vector<IfMenuGroupV1> groups;
     std::vector<std::vector<IfMenuItemV1>> rows;
     IfMenuLayoutV1 layout{};
@@ -140,6 +139,25 @@ unsigned MenuStrip::Data::handle(const desktop::Event &e,Text &command) {
         if(e.has(desktop::alt)) input.modifiers|=IF_MENU_ALT;
         if(e.has(desktop::ctrl)) input.modifiers|=IF_MENU_CTRL;
         if(e.has(desktop::shift)) input.modifiers|=IF_MENU_SHIFT;
+
+        // Plus often needs Shift. Keep the keypad, = and Ctrl zoom variants.
+        if(!open() && !(input.modifiers & IF_MENU_ALT) &&
+           (input.key=='+' || input.key=='=' || input.key=='-')) {
+            if(input.key=='=') input.key='+';
+            input.modifiers=0;
+        }
+        // With no visible titles Intuition has no bar to walk. Use the same
+        // enabled, resolved shortcuts while allowing a popup to own its keys.
+        if(!layout.titles && !open() && input.key) {
+            const auto key=input.key>='A' && input.key<='Z'?input.key+('a'-'A'):input.key;
+            for(const auto &group:rows) for(const auto &item:group) {
+                if(item.flags & (IF_MENU_DISABLED|IF_MENU_BRANCH|IF_MENU_SEPARATOR)) continue;
+                if(item.key==key && item.modifiers==input.modifiers && item.command) {
+                    command=item.command;
+                    return IF_MENU_CONSUMED|IF_MENU_COMMAND;
+                }
+            }
+        }
     } else return IF_MENU_PASS;
     const char *selected=nullptr;
     auto result=state.input(&state,&input,&selected);
