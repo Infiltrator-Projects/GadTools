@@ -1,6 +1,6 @@
 {
     global:
-        CreateMenusA; LayoutMenusA; LayoutMenuItemsA;
+        GetVisualInfoA; CreateMenusA; LayoutMenusA; LayoutMenuItemsA;
         CreateContext; CreateGadgetA; GT_SetGadgetAttrsA;
         GT_GetIMsg; GT_FilterIMsg; GT_RefreshWindow;
     local: *;

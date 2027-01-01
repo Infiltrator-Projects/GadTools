@@ -16,3 +16,11 @@ The same enabled shortcuts work with the menu bar hidden. The toolbar uses the s
 `CreateContext` groups controls. `CreateGadgetA` creates a control, `GT_SetGadgetAttrsA` changes its state,
 `GT_RefreshWindow` repaints it, `GT_GetIMsg` receives events and `GT_FilterIMsg` processes input. ASL owns the file chooser layout.
 The public names follow gadtools.library in AmigaOS 2.04. Calls use this project's C++17 types.
+
+## Hosted controls
+
+[visual.hpp](include/infiltratr/visual.hpp) describes a borrowed VisualInfo returned
+by GetVisualInfoA. Its typed operations build gadget trees, group mutually exclusive
+toggles, update transfer gauges, filter commands by selection and size popup menus.
+Hosted and native menus share dimensions and standard command captions. The caller
+provides rendering operations, its model and actions. No toolkit library is linked.

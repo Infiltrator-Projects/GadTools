@@ -2,6 +2,7 @@
 #include <infiltratr/gadtools_v1.h>
 #include <stddef.h>
 #include "menu_defaults.hpp"
+#include "menu_metrics.hpp"
 #include <string.h>
 
 #define COUNT(a) ((int32_t)(sizeof(a) / sizeof((a)[0])))
@@ -143,11 +144,11 @@ int LayoutMenusA(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *gr
     bar.width = width;
     bar.height = height;
     bar.bar_height = titles ? 28 : 0;
-    bar.row_height = 26;
-    bar.rule_height = 7;
-    bar.padding = 4;
-    bar.label_size = 13;
-    bar.shortcut_size = 12;
+    bar.row_height = gadtools::menuMetrics.row;
+    bar.rule_height = gadtools::menuMetrics.separator;
+    bar.padding = gadtools::menuMetrics.padding;
+    bar.label_size = gadtools::menuMetrics.labelSize;
+    bar.shortcut_size = gadtools::menuMetrics.keySize;
     int x = 6;
     for (int i = 0; i < count; ++i) {
         const IfMenuGroupV1 *g = &groups[i];
