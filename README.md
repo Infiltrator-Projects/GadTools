@@ -40,8 +40,20 @@ The first groups form the menu bar. Remaining groups are available as context me
 A branch refers to a later group by index. This keeps navigation finite.
 Layout returns zero on invalid input and preserves the previous layout.
 
+## Native menus and gadgets
+
+[menus.hpp](include/infiltratr/gadtools/menus.hpp) declares `CreateMenusA` for an ordered set of groups, including submenus and popups.
+It owns the strings and rows for the window. `LayoutMenusA` measures the titles and calls `LayoutMenuItemsA` for each group.
+Intuition attaches the result and handles selection. The application supplies commands and decides when they are available.
+`ToolBar` handles button drawing, overflow and pointer positions.
+
+[dialog.hpp](include/infiltratr/gadtools/dialog.hpp) provides `CreateContext`, `CreateGadgetA`, `GT_SetGadgetAttrsA`,
+`GT_RefreshWindow` and `GT_FilterIMsg`. A Dialog holds its own focus, edit position and scroll state.
+The names follow the Amiga APIs. The native interface uses C++17 values and arrays of options.
+FileRequester owns the layout and navigation of the file chooser.
+
 ## Build
 
-GitHub Actions builds the Linux amd64 shared object and stages it with its C headers in the `gadtools-amd64` artifact.
+GitHub Actions builds the Linux amd64 shared object and stages it with its headers and the pinned Intuition build in the `gadtools-amd64` artifact.
 Both projects use the same [menu data structures](include/infiltratr/menu_v1.h).
 The library has no graphical toolkit dependency.

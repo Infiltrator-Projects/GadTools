@@ -87,7 +87,44 @@ static int measure_width(IfMenuMeasureV1 measure, void *ctx, const char *s, int 
     return w < 0 || w > 1048576 ? -1 : w;
 }
 
-static int layout(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *groups,
+int LayoutMenuItemsA(IfMenuLayoutV1 *layout, int32_t i, IfMenuMeasureV1 measure, void *ctx)
+{
+    if (!layout || !measure || !layout->groups || i < 0 || i >= layout->count ||
+        layout->count > IF_MENU_LIMIT || layout->padding != 4 || layout->row_height != 26 ||
+        layout->rule_height != 7) return 0;
+    const IfMenuGroupV1 *g = &layout->groups[i];
+    if (!g->items || g->count < 1 || g->count > IF_MENU_ITEM_LIMIT) return 0;
+    IfMenuMetricsV1 metrics = layout->metrics[i];
+    IfMenuMetricsV1 *m = &metrics;
+    int labels = 0, shortcuts = 0;
+    m->height = 2 * layout->padding;
+    for (int j = 0; j < g->count; ++j) {
+        const IfMenuItemV1 *item = &g->items[j];
+        if (item->flags & IF_MENU_SEPARATOR) {
+            m->height += layout->rule_height;
+            continue;
+        }
+        if (!item->label || !*item->label) return 0;
+        /* Forward indices mean a submenu can never refer back to an ancestor. */
+        if (item->flags & IF_MENU_BRANCH) {
+            if (item->child <= i || item->child < layout->titles || item->child >= layout->count) return 0;
+        } else if (!item->command || !*item->command) return 0;
+        int label = measure_width(measure, ctx, item->label, layout->label_size);
+        int key = measure_width(measure, ctx, item->flags & IF_MENU_BRANCH ?
+                                "›" : item->shortcut, layout->shortcut_size);
+        if (label < 0 || key < 0) return 0;
+        if (label > labels) labels = label;
+        if (key > shortcuts) shortcuts = key;
+        m->height += layout->row_height;
+    }
+    m->width = labels + shortcuts + 52;
+    if (m->width < 160) m->width = 160;
+    if (m->width > layout->width) m->width = layout->width;
+    layout->metrics[i] = metrics;
+    return 1;
+}
+
+int LayoutMenusA(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *groups,
                   int32_t count, int32_t titles, int32_t width, int32_t height,
                   IfMenuMeasureV1 measure, void *ctx)
 {
@@ -113,30 +150,7 @@ static int layout(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *g
             m->title = (IfMenuRectV1){x, 0, w + 21, bar.bar_height};
             x += m->title.w;
         }
-        int labels = 0, shortcuts = 0;
-        m->height = 2 * bar.padding;
-        for (int j = 0; j < g->count; ++j) {
-            const IfMenuItemV1 *item = &g->items[j];
-            if (item->flags & IF_MENU_SEPARATOR) {
-                m->height += bar.rule_height;
-                continue;
-            }
-            if (!item->label || !*item->label) return 0;
-            /* Forward indices mean a submenu can never refer back to an ancestor. */
-            if (item->flags & IF_MENU_BRANCH) {
-                if (item->child <= i || item->child < titles || item->child >= count) return 0;
-            } else if (!item->command || !*item->command) return 0;
-            int label = measure_width(measure, ctx, item->label, bar.label_size);
-            int key = measure_width(measure, ctx, item->flags & IF_MENU_BRANCH ?
-                                    "›" : item->shortcut, bar.shortcut_size);
-            if (label < 0 || key < 0) return 0;
-            if (label > labels) labels = label;
-            if (key > shortcuts) shortcuts = key;
-            m->height += bar.row_height;
-        }
-        m->width = labels + shortcuts + 52;
-        if (m->width < 160) m->width = 160;
-        if (m->width > width) m->width = width;
+        if (!LayoutMenuItemsA(&bar, i, measure, ctx)) return 0;
     }
     if (titles && x + 6 > width) {
         /* Preserve access to every title when the window becomes narrow. */
@@ -153,6 +167,6 @@ static int layout(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *g
 
 const IfGadToolsV1 *infiltratr_gadtools_v1(void)
 {
-    static const IfGadToolsV1 api = {sizeof(api), IF_MENU_ABI, command, defaults, layout};
+    static const IfGadToolsV1 api = {sizeof(api), IF_MENU_ABI, command, defaults, LayoutMenusA};
     return &api;
 }

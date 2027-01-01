@@ -11,6 +11,11 @@ extern "C" {
 
 typedef int32_t (*IfMenuMeasureV1)(void *context, const char *text, int32_t size);
 
+int LayoutMenuItemsA(IfMenuLayoutV1 *layout, int32_t i, IfMenuMeasureV1 measure, void *ctx);
+int LayoutMenusA(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *groups,
+                  int32_t count, int32_t titles, int32_t width, int32_t height,
+                  IfMenuMeasureV1 measure, void *ctx);
+
 typedef struct IfGadToolsV1 {
     uint32_t size, version;
     /* Read-only standard definitions, valid until the library is unloaded.
