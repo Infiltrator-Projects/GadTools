@@ -1,14 +1,8 @@
 {
     global:
-        infiltratr_gadtools_v1;
+        GetMenuCommand; GetDefaultMenus; ask;
         CreateMenusA; LayoutMenusA; LayoutMenuItemsA;
         CreateContext; CreateGadgetA; GT_SetGadgetAttrsA; GT_RefreshWindow; GT_FilterIMsg;
-        extern "C++" {
-            Dialog::*;
-            TextEntry::*;
-            MenuStrip::*;
-            ToolBar::*;
-            ask*;
-        };
+        MenuActive; MenuBarHeight; DismissMenus; OpenPopupMenu; UpdateMenus; FilterMenuEvent; RefreshMenus; RunDialog; FocusGadget; DrawTextEntry; EditTextEntry; DrawToolbar; ToolbarItemAt;
     local: *;
 };

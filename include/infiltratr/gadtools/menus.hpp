@@ -19,8 +19,8 @@ struct MenuStrip;
 extern "C" bool CreateMenusA(MenuStrip &,std::vector<MenuGroup> groups,int titles,
                              int width,int height,int popupWidth=0);
 struct MenuStrip {
-    MenuStrip();
-    ~MenuStrip();
+    MenuStrip()=default;
+    ~MenuStrip()=default;
     MenuStrip(const MenuStrip &)=delete;
     MenuStrip &operator=(const MenuStrip &)=delete;
     bool open() const;
@@ -33,7 +33,7 @@ struct MenuStrip {
     void paint(Canvas &) const;
 private:
     struct Data;
-    std::unique_ptr<Data> data;
+    std::shared_ptr<Data> data;
     friend bool CreateMenusA(MenuStrip &,std::vector<MenuGroup>,int,int,int,int);
 };
 

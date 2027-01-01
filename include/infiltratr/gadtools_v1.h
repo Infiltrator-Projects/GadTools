@@ -16,21 +16,8 @@ int LayoutMenusA(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *gr
                   int32_t count, int32_t titles, int32_t width, int32_t height,
                   IfMenuMeasureV1 measure, void *ctx);
 
-typedef struct IfGadToolsV1 {
-    uint32_t size, version;
-    /* Read-only standard definitions, valid until the library is unloaded.
-       Copy a definition before adjusting its label or flags. */
-    const IfMenuItemV1 *(*command)(const char *id);
-    const IfMenuGroupV1 *(*defaults)(int32_t *count);
-    /* The first titles groups are visible. Remaining groups are popups.
-       Failure returns zero and leaves the caller's output untouched. */
-    int (*layout)(IfMenuLayoutV1 *out, uint32_t capacity,
-                  const IfMenuGroupV1 *groups, int32_t count, int32_t titles,
-                  int32_t width, int32_t height, IfMenuMeasureV1 measure, void *context);
-} IfGadToolsV1;
-
-typedef const IfGadToolsV1 *(*IfGetGadToolsV1)(void);
-const IfGadToolsV1 *infiltratr_gadtools_v1(void);
+const IfMenuItemV1 *GetMenuCommand(const char *);
+const IfMenuGroupV1 *GetDefaultMenus(int32_t *);
 
 #ifdef __cplusplus
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include <infiltratr/gadtools_v1.h>
 #include <stddef.h>
 #include <string.h>
@@ -62,7 +63,7 @@ static const IfMenuGroupV1 standard[] = {
     { "Help", 'h', help_items, COUNT(help_items) }
 };
 
-static const IfMenuItemV1 *command(const char *id)
+const IfMenuItemV1 *GetMenuCommand(const char *id)
 {
     if (!id || !*id) return NULL;
     for (int i = 0; i < COUNT(standard); ++i) {
@@ -74,7 +75,7 @@ static const IfMenuItemV1 *command(const char *id)
     return NULL;
 }
 
-static const IfMenuGroupV1 *defaults(int32_t *count)
+const IfMenuGroupV1 *GetDefaultMenus(int32_t *count)
 {
     if (count) *count = COUNT(standard);
     return standard;
@@ -132,12 +133,20 @@ int LayoutMenusA(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *gr
         count < 1 || count > IF_MENU_LIMIT || titles < 0 || titles > count ||
         width < 64 || width > 1048576 || height < (titles ? 62 : 34) ||
         height > 1048576) return 0;
-    IfMenuLayoutV1 bar = {
-        .size = sizeof(bar), .version = IF_MENU_ABI, .groups = groups,
-        .count = count, .titles = titles, .width = width, .height = height,
-        .bar_height = titles ? 28 : 0, .row_height = 26, .rule_height = 7,
-        .padding = 4, .label_size = 13, .shortcut_size = 12
-    };
+    IfMenuLayoutV1 bar{};
+    bar.size = sizeof(bar);
+    bar.version = IF_MENU_ABI;
+    bar.groups = groups;
+    bar.count = count;
+    bar.titles = titles;
+    bar.width = width;
+    bar.height = height;
+    bar.bar_height = titles ? 28 : 0;
+    bar.row_height = 26;
+    bar.rule_height = 7;
+    bar.padding = 4;
+    bar.label_size = 13;
+    bar.shortcut_size = 12;
     int x = 6;
     for (int i = 0; i < count; ++i) {
         const IfMenuGroupV1 *g = &groups[i];
@@ -147,7 +156,7 @@ int LayoutMenusA(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *gr
             if (!g->title || !*g->title) return 0;
             int w = measure_width(measure, ctx, g->title, bar.label_size);
             if (w < 0) return 0;
-            m->title = (IfMenuRectV1){x, 0, w + 21, bar.bar_height};
+            m->title = IfMenuRectV1{x, 0, w + 21, bar.bar_height};
             x += m->title.w;
         }
         if (!LayoutMenuItemsA(&bar, i, measure, ctx)) return 0;
@@ -165,8 +174,3 @@ int LayoutMenusA(IfMenuLayoutV1 *out, uint32_t capacity, const IfMenuGroupV1 *gr
     return 1;
 }
 
-const IfGadToolsV1 *infiltratr_gadtools_v1(void)
-{
-    static const IfGadToolsV1 api = {sizeof(api), IF_MENU_ABI, command, defaults, LayoutMenusA};
-    return &api;
-}

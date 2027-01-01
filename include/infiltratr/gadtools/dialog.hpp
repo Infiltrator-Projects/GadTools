@@ -62,4 +62,4 @@ struct Dialog {
     bool edit(const Event &e);
     int hit(int x,int y) const;
 };
-int ask(Window &parent,const Text &title,const Text &message,Strings commands={"_Close"},int def=0);
+extern "C" int ask(Window &parent,const Text &title,const Text &message,Strings commands={"_Close"},int def=0);

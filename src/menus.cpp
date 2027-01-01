@@ -40,11 +40,9 @@ struct MenuStrip::Data {
         return -1;
     }
 };
-MenuStrip::MenuStrip()=default;
-MenuStrip::~MenuStrip()=default;
 bool CreateMenusA(MenuStrip &strip,std::vector<MenuGroup> definitions,int titles,int width,int height,int popupWidth) {
     if(definitions.empty() || definitions.size()>IF_MENU_LIMIT) return false;
-    auto owned=std::make_unique<MenuStrip::Data>();
+    auto owned=std::make_shared<MenuStrip::Data>();
     auto &d=*owned;
     d.definitions=std::move(definitions);
     d.groups.resize(d.definitions.size());
@@ -58,7 +56,7 @@ bool CreateMenusA(MenuStrip &strip,std::vector<MenuGroup> definitions,int titles
             IfMenuItemV1 item{};
             if(entry.id=="-") item.flags=IF_MENU_SEPARATOR;
             else {
-                if(auto standard=infiltratr_gadtools_v1()->command(entry.id.c_str())) {
+                if(auto standard=GetMenuCommand(entry.id.c_str())) {
                     if(entry.label.empty()) {
                         entry.label=standard->label;
                         item.mnemonic=standard->mnemonic;
@@ -98,12 +96,12 @@ void MenuStrip::dismiss() {
     if(!data) return;
     const char *command=nullptr;
     IfMenuEventV1 e{};e.kind=IF_MENU_DISMISS;
-    infiltratr_intuition_v1()->event(&data->state,&e,&command);
+    MenuInput(&data->state,&e,&command);
 }
 bool MenuStrip::popup(const Text &name,int x,int y) {
     if(!data) return false;
     int i=data->index(name);
-    return i>=0 && infiltratr_intuition_v1()->popup(&data->state,i,x,y);
+    return i>=0 && ShowMenu(&data->state,i,x,y);
 }
 void MenuStrip::update(const std::function<bool(const Text &)> &enabled,
                        const std::function<bool(const Text &)> &checked) {
@@ -136,14 +134,14 @@ unsigned MenuStrip::handle(const desktop::Event &e,Text &command) {
         if(e.has(desktop::shift)) input.modifiers|=IF_MENU_SHIFT;
     } else return IF_MENU_PASS;
     const char *selected=nullptr;
-    auto result=infiltratr_intuition_v1()->event(&data->state,&input,&selected);
+    auto result=MenuInput(&data->state,&input,&selected);
     if(selected) command=selected;
     return result;
 }
 void MenuStrip::paint(Canvas &c) const {
     if(!data || c.w!=data->layout.width || c.h!=data->layout.height) return;
     IfMenuCanvasV1 target{sizeof(target),c.pixels.data(),c.pixels.size(),c.w,&c,print,measure};
-    infiltratr_intuition_v1()->paint(&data->state,&target,nullptr);
+    DrawMenuStrip(&data->state,&target,nullptr);
 }
 
 void ToolBar::draw(Canvas &c,int y,const std::vector<ToolButton> &tools,const Text &hover,int alignRight) {
