@@ -1,8 +1,7 @@
 {
     global:
-        GetMenuCommand; GetDefaultMenus; ask;
         CreateMenusA; LayoutMenusA; LayoutMenuItemsA;
-        CreateContext; CreateGadgetA; GT_SetGadgetAttrsA; GT_RefreshWindow; GT_FilterIMsg;
-        MenuActive; MenuBarHeight; DismissMenus; OpenPopupMenu; UpdateMenus; FilterMenuEvent; RefreshMenus; RunDialog; FocusGadget; DrawTextEntry; EditTextEntry; DrawToolbar; ToolbarItemAt;
+        CreateContext; CreateGadgetA; GT_SetGadgetAttrsA;
+        GT_GetIMsg; GT_FilterIMsg; GT_RefreshWindow;
     local: *;
 };

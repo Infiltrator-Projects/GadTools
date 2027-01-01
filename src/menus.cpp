@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <infiltratr/gadtools/menus.hpp>
+#include "menu_defaults.hpp"
 
 namespace {
 int32_t measure(void *,const char *label,int32_t size) {return IntuiTextLength(label,size);}
@@ -29,7 +30,14 @@ unsigned menuKey(unsigned key) {
 }
 
 // Own all strings and arrays borrowed by the C interfaces for the lifetime of the strip.
-struct MenuStrip::Data {
+struct MenuStrip::Data final : MenuStrip::Model {
+    bool open() const override;
+    int barHeight() const override;
+    void dismiss() override;
+    bool popup(const Text &,int,int) override;
+    void update(const std::function<bool(const Text &)> &,const std::function<bool(const Text &)> &) override;
+    unsigned handle(const desktop::Event &,Text &) override;
+    void paint(Canvas &) const override;
     std::vector<MenuGroup> definitions;
     std::vector<IfMenuGroupV1> groups;
     std::vector<std::vector<IfMenuItemV1>> rows;
@@ -42,6 +50,10 @@ struct MenuStrip::Data {
 };
 bool CreateMenusA(MenuStrip &strip,std::vector<MenuGroup> definitions,int titles,int width,int height,int popupWidth) {
     if(definitions.empty() || definitions.size()>IF_MENU_LIMIT) return false;
+    if(titles<0 || size_t(titles)>definitions.size()) return false;
+    std::stable_sort(definitions.begin(),definitions.begin()+titles,[](const MenuGroup &a,const MenuGroup &b) {
+        return menuDefaults::position(a.name.c_str())<menuDefaults::position(b.name.c_str());
+    });
     auto owned=std::make_shared<MenuStrip::Data>();
     auto &d=*owned;
     d.definitions=std::move(definitions);
@@ -56,7 +68,7 @@ bool CreateMenusA(MenuStrip &strip,std::vector<MenuGroup> definitions,int titles
             IfMenuItemV1 item{};
             if(entry.id=="-") item.flags=IF_MENU_SEPARATOR;
             else {
-                if(auto standard=GetMenuCommand(entry.id.c_str())) {
+                if(auto standard=menuDefaults::command(entry.id.c_str())) {
                     if(entry.label.empty()) {
                         entry.label=standard->label;
                         item.mnemonic=standard->mnemonic;
@@ -90,35 +102,31 @@ bool CreateMenusA(MenuStrip &strip,std::vector<MenuGroup> definitions,int titles
     strip.data=std::move(owned);
     return true;
 }
-bool MenuStrip::open() const {return data && data->state.depth>0;}
-int MenuStrip::barHeight() const {return data?data->layout.bar_height:0;}
-void MenuStrip::dismiss() {
-    if(!data) return;
+bool MenuStrip::Data::open() const {return state.depth>0;}
+int MenuStrip::Data::barHeight() const {return layout.bar_height;}
+void MenuStrip::Data::dismiss() {
     const char *command=nullptr;
     IfMenuEventV1 e{};e.kind=IF_MENU_DISMISS;
-    MenuInput(&data->state,&e,&command);
+    state.input(&state,&e,&command);
 }
-bool MenuStrip::popup(const Text &name,int x,int y) {
-    if(!data) return false;
-    int i=data->index(name);
-    return i>=0 && ShowMenu(&data->state,i,x,y);
+bool MenuStrip::Data::popup(const Text &name,int x,int y) {
+    int i=index(name);
+    return i>=0 && state.popup(&state,i,x,y);
 }
-void MenuStrip::update(const std::function<bool(const Text &)> &enabled,
+void MenuStrip::Data::update(const std::function<bool(const Text &)> &enabled,
                        const std::function<bool(const Text &)> &checked) {
-    if(!data) return;
-    for(size_t i=0;i<data->rows.size();++i) {
-        for(size_t j=0;j<data->rows[i].size();++j) {
-            auto &item=data->rows[i][j];
+    for(size_t i=0;i<rows.size();++i) {
+        for(size_t j=0;j<rows[i].size();++j) {
+            auto &item=rows[i][j];
             if(item.flags & (IF_MENU_SEPARATOR|IF_MENU_BRANCH)) continue;
-            const auto &id=data->definitions[i].entries[j].id;
+            const auto &id=definitions[i].entries[j].id;
             if(enabled(id)) OnMenu(&item); else OffMenu(&item);
             if(checked(id)) item.flags|=IF_MENU_CHECKED; else item.flags&=~IF_MENU_CHECKED;
         }
     }
 }
-unsigned MenuStrip::handle(const desktop::Event &e,Text &command) {
+unsigned MenuStrip::Data::handle(const desktop::Event &e,Text &command) {
     command.clear();
-    if(!data) return IF_MENU_PASS;
     using desktop::Event;
     IfMenuEventV1 input{};
     input.x=e.x;input.y=e.y;
@@ -134,14 +142,14 @@ unsigned MenuStrip::handle(const desktop::Event &e,Text &command) {
         if(e.has(desktop::shift)) input.modifiers|=IF_MENU_SHIFT;
     } else return IF_MENU_PASS;
     const char *selected=nullptr;
-    auto result=MenuInput(&data->state,&input,&selected);
+    auto result=state.input(&state,&input,&selected);
     if(selected) command=selected;
     return result;
 }
-void MenuStrip::paint(Canvas &c) const {
-    if(!data || c.w!=data->layout.width || c.h!=data->layout.height) return;
+void MenuStrip::Data::paint(Canvas &c) const {
+    if(c.w!=layout.width || c.h!=layout.height) return;
     IfMenuCanvasV1 target{sizeof(target),c.pixels.data(),c.pixels.size(),c.w,&c,print,measure};
-    DrawMenuStrip(&data->state,&target,nullptr);
+    state.paint(&state,&target,nullptr);
 }
 
 void ToolBar::draw(Canvas &c,int y,const std::vector<ToolButton> &tools,const Text &hover,int alignRight) {
@@ -164,8 +172,4 @@ void ToolBar::draw(Canvas &c,int y,const std::vector<ToolButton> &tools,const Te
         else PrintIText(c,b,tool.label,col,13,0);
         x+=w+1;
     }
-}
-Text ToolBar::hit(int x,int y) const {
-    for(auto &button:buttons) if(button.first.contains(x,y)) return button.second;
-    return {};
 }

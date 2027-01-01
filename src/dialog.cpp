@@ -18,14 +18,31 @@ int CreateGadgetA(Dialog &d,Field f) {
 void GT_SetGadgetAttrsA(Dialog &d,int index,std::initializer_list<GadgetAttr> attrs) {
     auto &field=d.fields.at(index);
     for(auto attr:attrs) {
+        if(attr.name==GadgetAttr::Focused) d.highlight(index,attr.value!=0);
         if(attr.name==GadgetAttr::Checked) field.tick=attr.value!=0;
         if(attr.name==GadgetAttr::Selected && attr.value>=0 && size_t(attr.value)<field.items.size())
             field.choice=attr.value;
     }
     d.dirty=true;
 }
-void GT_RefreshWindow(Dialog &d) {d.draw();}
-int GT_FilterIMsg(Dialog &d,const Event &e) {return d.filter(e);}
+void GT_RefreshWindow(GadgetView view) {
+    if(auto d=std::get_if<Dialog *>(&view)) {
+        if(*d) (*d)->draw();
+    } else if(auto e=std::get_if<EntryView>(&view)) {
+        e->field.draw(e->canvas,e->box,e->focus,std::move(e->hint));
+    } else {
+        auto &bar=std::get<ToolbarView>(view);
+        bar.toolbar.draw(bar.canvas,bar.y,bar.items,bar.hover,bar.alignRight);
+    }
+}
+Event GT_GetIMsg(desktop::Display &screen,int timeout) {
+    return screen.pollEvent(timeout);
+}
+int GT_FilterIMsg(GadgetInput input,const Event &e) {
+    if(auto d=std::get_if<Dialog *>(&input)) return *d?(*d)->filter(e):Dialog::pending;
+    auto &edit=std::get<EntryInput>(input);
+    return edit.field.edit(e,edit.window);
+}
 
 int Dialog::height(const Field &f) const {
     if(f.kind==Field::logo) return 100;
@@ -45,7 +62,7 @@ void Dialog::highlight(int index,bool all) {
     scroll=std::max(0,std::min(pos,std::max(scroll,pos+height(fields[index])-available)));
 }
 void Dialog::draw() {
-    auto c=BeginRefresh(win);
+    auto frame=BeginRefresh(win); auto &c=*frame;
     c.fill(c.clip,panel);
     int content=0;
     for(auto &f:fields) content+=height(f);
@@ -176,16 +193,6 @@ bool Dialog::edit(const Event &e) {
     dirty=true;
     return true;
 }
-int Dialog::run() {
-    moved=false;last=-1;lastTime=0;
-    for(;;) {
-        if(tick) tick();
-        if(dirty) GT_RefreshWindow(*this);
-        auto e=win.display.pollEvent(tick?35:250);
-        int result=GT_FilterIMsg(*this,e);
-        if(result!=pending) return result;
-    }
-}
 int Dialog::filter(const Event &e) {
     namespace k=desktop;
     if(e.kind==Event::idle) return pending;
@@ -251,15 +258,4 @@ int Dialog::filter(const Event &e) {
     } else if(activate && activate(focus)) return -2;
     dirty=true;
     return pending;
-}
-namespace {
-int present(Window &parent,const Text &title,const Strings &lines,Strings commands,int def,int width,int height) {
-    Dialog d(parent,title,width,height,std::move(commands));
-    for(auto &line:lines) CreateGadgetA(d,{Field::note,"",line});
-    d.def=def;
-    return d.run();
-}
-}
-int ask(Window &parent,const Text &title,const Text &message,Strings commands,int def) {
-    return EasyRequestArgs(parent,title,message,std::move(commands),def,present);
 }

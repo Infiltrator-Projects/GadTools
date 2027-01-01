@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <infiltratr/gadtools_v1.h>
 #include <stddef.h>
+#include "menu_defaults.hpp"
 #include <string.h>
 
 #define COUNT(a) ((int32_t)(sizeof(a) / sizeof((a)[0])))
@@ -63,7 +64,7 @@ static const IfMenuGroupV1 standard[] = {
     { "Help", 'h', help_items, COUNT(help_items) }
 };
 
-const IfMenuItemV1 *GetMenuCommand(const char *id)
+const IfMenuItemV1 *menuDefaults::command(const char *id)
 {
     if (!id || !*id) return NULL;
     for (int i = 0; i < COUNT(standard); ++i) {
@@ -75,10 +76,10 @@ const IfMenuItemV1 *GetMenuCommand(const char *id)
     return NULL;
 }
 
-const IfMenuGroupV1 *GetDefaultMenus(int32_t *count)
-{
-    if (count) *count = COUNT(standard);
-    return standard;
+int menuDefaults::position(const char *title) {
+    for(int i=0;i<COUNT(standard);++i)
+        if(!strcmp(standard[i].title,title)) return i;
+    return COUNT(standard);
 }
 
 static int measure_width(IfMenuMeasureV1 measure, void *ctx, const char *s, int size)
