@@ -22,7 +22,7 @@ $(intuition)/.ready:
 	git init --quiet "$(intuition)"
 	git -C "$(intuition)" fetch --quiet --depth=1 https://github.com/Infiltrator-Projects/Intuition.git "$(intuition_rev)"
 	git -C "$(intuition)" checkout --quiet --detach FETCH_HEAD
-	@test "$(git -C "$(intuition)" rev-parse HEAD)" = "$(intuition_rev)"
+	@test "$$(git -C "$(intuition)" rev-parse HEAD)" = "$(intuition_rev)"
 	@touch $@
 
 $(intuition_so): $(intuition)/.ready

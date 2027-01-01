@@ -3,6 +3,14 @@
 #include <infiltratr/intuition/window.hpp>
 using desktop::Window;
 using desktop::Event;
+struct TextEntry {
+    Text value;
+    bool all=false;
+    size_t cursor=0;
+    void set(Text s,bool select=false) {value=std::move(s);cursor=value.size();all=select;}
+    void draw(Canvas &c,Box b,bool focus,Text hint={}) const;
+    bool edit(const Event &e,Window &window);
+};
 struct Field {
     enum Kind { note,heading,check,input,select,button,file,logo,order } kind;
     Text name,value;

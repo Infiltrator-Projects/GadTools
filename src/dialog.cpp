@@ -123,9 +123,21 @@ int Dialog::hit(int x,int y) const {
             if(fields[i].interactive() && fields[i].box.contains(x,y)) return i;
     return -1;
 }
-bool Dialog::edit(const Event &e) {
-    if(focus<0 || fields[focus].kind!=Field::input) return false;
-    auto &v=fields[focus].value;
+void TextEntry::draw(Canvas &c,Box b,bool focus,Text hint) const {
+    c.round(b,4,focus?0x40a6df:0x45454c);
+    c.round(b.inset(1),3,0x1f1f24);
+    auto r=b.inset(6),old=c.clip;
+    c.clip=r;
+    int w=IntuiTextLength(value,13),p=IntuiTextLength(value.substr(0,cursor),13);
+    int x=r.x-std::max(0,(focus?p:w)-r.w+1);
+    if(focus && all) c.fill({x,r.y,w,r.h},0x19689c);
+    PrintIText(c,{x,r.y,std::max(w+2,r.w),r.h},value.empty()?hint:value,value.empty()?muted:ink,13);
+    if(focus && !all) c.fill({x+p,r.y,1,r.h},ink);
+    c.clip=old;
+}
+
+namespace {
+bool editText(Text &v,size_t &cursor,bool &selectAll,const Event &e,Window &win) {
     cursor=std::min(cursor,v.size());
     auto prev=[&](){ size_t p=cursor;if(p) --p;
         while(p && (v[p]&192)==128) --p;
@@ -133,7 +145,7 @@ bool Dialog::edit(const Event &e) {
     auto next=[&](){ size_t p=cursor;if(p<v.size()) codepoint(v,p);return p; };
     namespace k=desktop;
     if(e.kind==Event::key && e.has(k::ctrl)) {
-        if(e.letter()=='a') {selectAll=true;dirty=true;return true;}
+        if(e.letter()=='a') {selectAll=true;return true;}
         if(e.letter()=='v') {win.display.paste(win.id);return true;}
         return false;
     }
@@ -151,7 +163,17 @@ bool Dialog::edit(const Event &e) {
         } else if(e.code==k::del) v.erase(cursor,next()-cursor);
         else { size_t p=prev();v.erase(p,cursor-p);cursor=p; }
     } else return false;
-    dirty=true;selectAll=false;
+    selectAll=false;
+    return true;
+}
+}
+bool TextEntry::edit(const Event &e,Window &window) {
+    return editText(value,cursor,all,e,window);
+}
+bool Dialog::edit(const Event &e) {
+    if(focus<0 || fields[focus].kind!=Field::input) return false;
+    if(!editText(fields[focus].value,cursor,selectAll,e,win)) return false;
+    dirty=true;
     return true;
 }
 int Dialog::run() {

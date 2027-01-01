@@ -5,6 +5,7 @@
         CreateContext; CreateGadgetA; GT_SetGadgetAttrsA; GT_RefreshWindow; GT_FilterIMsg;
         extern "C++" {
             Dialog::*;
+            TextEntry::*;
             MenuStrip::*;
             ToolBar::*;
             ask*;
