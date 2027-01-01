@@ -38,9 +38,9 @@ int IntuiTextLength(const Text & a0, int a1) {
     static auto call=intuitionBindings::resolve<decltype(&IntuiTextLength)>("IntuiTextLength");
     return call(a0, std::move(a1));
 }
-Strings wrap(const Text & a0, int a1) {
+Strings wrap(const Text & a0, int a1, int a2) {
     static auto call=intuitionBindings::resolve<decltype(&wrap)>("wrap");
-    return call(a0, std::move(a1));
+    return call(a0, a1, a2);
 }
 Colour parseColour(const Text & a0, Colour a1) {
     static auto call=intuitionBindings::resolve<decltype(&parseColour)>("parseColour");
