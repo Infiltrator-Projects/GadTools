@@ -22,7 +22,7 @@ mkdir -p "$out"
 root=$(mktemp -d)
 chmod 755 "$root"
 trap 'rm -rf -- "$root"' EXIT
-install -Dm644 build/gadtools.so "$root/System/Libraries/gadtools.so"
+install -Dm644 build/gadtools.so "$root/System/Libraries/Interface/GadTools.so"
 install -Dm644 README.md "$root/usr/share/doc/gadtools/README.md"
 install -d -m755 "$root/DEBIAN"
 cat > "$root/DEBIAN/control" <<CONTROL

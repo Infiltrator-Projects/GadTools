@@ -24,7 +24,7 @@ jobs:
           run="dist/gadtools-$(cat VERSION)-native-installer.run"
           sed -e "s/@VERSION@/$(cat VERSION)/g" -e "s/@REVISION@/$GITHUB_SHA/g" packaging/installer.in > "$run"
           chmod +x "$run"
-          dpkg-deb --contents "dist/gadtools_$(cat VERSION)_amd64.deb" | grep 'System/Libraries/'
+          dpkg-deb --contents "dist/gadtools_$(cat VERSION)_amd64.deb" | grep -F 'System/Libraries/Interface/GadTools.so'
           nm -D --defined-only build/gadtools.so
           for file in build/gadtools.so; do
             readelf -d "$file" | grep NEEDED

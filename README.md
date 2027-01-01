@@ -1,7 +1,7 @@
 # GadTools
 
 GadTools is a C++17 implementation of the shared desktop controls.
-The Debian package and native installer each install only `/System/Libraries/gadtools.so` and documentation.
+The Debian package and native installer each install only `/System/Libraries/Interface/GadTools.so` and documentation.
 They build from this repository alone. The running library opens Intuition for drawing and window events.
 
 ## Menus
