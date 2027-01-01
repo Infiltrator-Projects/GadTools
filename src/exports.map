@@ -1,0 +1,4 @@
+{
+    global: infiltratr_gadtools_v1;
+    local: *;
+};
