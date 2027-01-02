@@ -17,12 +17,11 @@ case "$profile" in
 esac
 git diff --quiet HEAD --
 export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
-make -B CXXFLAGS="$flags" all
 mkdir -p "$out"
 root=$(mktemp -d)
 chmod 755 "$root"
 trap 'rm -rf -- "$root"' EXIT
-install -Dm644 build/gadtools.so "$root/System/Libraries/Interface/GadTools.so"
+make -B CXXFLAGS="$flags" DESTDIR="$root" install
 install -Dm644 README.md "$root/usr/share/doc/gadtools/README.md"
 install -d -m755 "$root/DEBIAN"
 cat > "$root/DEBIAN/control" <<CONTROL

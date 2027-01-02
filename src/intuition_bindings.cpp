@@ -10,11 +10,11 @@ using namespace desktop;
 namespace intuitionBindings {
 static void *module() {
     static void *const library=[] {
-        auto *handle=dlopen("/System/Libraries/Interface/Intuition.so",RTLD_NOW|RTLD_LOCAL);
+        auto *handle=dlopen(IF_INTUITION_PATH,RTLD_NOW|RTLD_LOCAL);
         if(!handle) throw std::runtime_error("Cannot load Intuition.so");
         if(!dlsym(handle,"OpenScreen")) {
             dlclose(handle);
-            throw std::runtime_error("Installed intuition.so has an incompatible interface.");
+            throw std::runtime_error("Installed Intuition.so has an incompatible interface.");
         }
         return handle;
     }();
@@ -22,7 +22,7 @@ static void *module() {
 }
 template<class F> F resolve(const char *symbol) {
     auto entry=dlsym(module(),symbol);
-    if(!entry) throw std::runtime_error(Text("Missing intuition.so function ")+symbol);
+    if(!entry) throw std::runtime_error(Text("Missing Intuition.so function ")+symbol);
     return reinterpret_cast<F>(entry);
 }
 }
